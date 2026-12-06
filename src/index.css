@@ -260,3 +260,7 @@ input[type='date'], input[type='time'] { -webkit-appearance: none; appearance: n
   }
   .glass-pill::before, .glass-sheet::before { display: none; }
 }
+
+
+/* v0.9.5：glass-nav 别名，结构对齐阅迹（渲染仍走 .glass-pill） */
+.glass-nav { /* structural alias */ }

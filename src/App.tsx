@@ -24,7 +24,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 const TITLE: Record<Tab, string> = { today: '生息', history: '历史记录', trends: '简单趋势', me: '我的', sync: '导出给人生K线图' };
 const NAV_PAD = 6; // 底栏 p-1.5
 const NAV_GAP = 4; // 底栏 gap-1
-const DRAG_THRESHOLD = 8; // px：超过才算拖动（小于此值走普通点按 click，与钱在哪同口径）
+const DRAG_THRESHOLD = 6; // px：超过才算拖动（小于此值走普通点按 click；对齐阅迹）
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('today');
@@ -205,33 +205,48 @@ export default function App() {
         {tab === 'me' && <MeScreen toast={toast} openSync={() => setTab('sync')} />}
         {tab === 'sync' && <SyncScreen toast={toast} onBack={() => setTab('me')} />}
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 px-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }} aria-label="主导航">
-        <div ref={barRef} className="glass-pill relative mx-auto flex max-w-lg gap-1 rounded-full p-1.5" style={{ touchAction: 'none' }} onPointerDown={onNavPointerDown}>
-          {/* 3D 液态玻璃指示块：跟随手指（含拉伸/倾斜的液体变形），松手弹簧回弹吸附 */}
+      <nav
+        className="fixed inset-x-0 z-40"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}
+        aria-label="主导航"
+      >
+        <div className="mx-auto max-w-lg px-4">
           <div
-            aria-hidden
-            data-testid="nav-pill"
-            className="nav-pill-3d pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 rounded-full"
-            style={{
-              width: segW ? segW : undefined,
-              opacity: segW ? 1 : 0,
-              transform: `translateX(${pillX}px) scaleX(${dragging ? pillStretch : pressed ? 1.05 : 1}) scaleY(${dragging ? 1 - (pillStretch - 1) * 0.35 : pressed ? 1.03 : 1}) skewX(${pillSkew}deg)`,
-              filter: dragging || pressed ? 'brightness(1.07)' : undefined,
-              transition: dragging ? 'none' : pressed ? 'transform 0.18s ease-out, filter 0.18s ease-out' : 'transform 0.36s cubic-bezier(0.32, 0.72, 0.24, 1), filter 0.65s ease-out',
-            }}
+            ref={barRef}
+            className="glass-pill glass-nav relative flex gap-1 rounded-[999px] p-1.5"
+            style={{ touchAction: 'none' }}
+            onPointerDown={onNavPointerDown}
           >
-            <span className="nav-pill-gloss" />
-            <span className="nav-pill-caustic" />
-          </div>
-          {TABS.map((t) => {
+            {/* 3D 液态玻璃指示块：跟随手指（含拉伸/倾斜的液体变形），松手弹簧回弹吸附 */}
+            <div
+              aria-hidden
+              data-testid="nav-pill"
+              className="nav-pill-3d pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 rounded-[999px]"
+              style={{
+                width: segW ? segW : undefined,
+                opacity: segW ? 1 : 0,
+                transform: `translateX(${pillX}px) scaleX(${dragging ? pillStretch : pressed ? 1.05 : 1}) scaleY(${dragging ? 1 - (pillStretch - 1) * 0.35 : pressed ? 1.03 : 1}) skewX(${pillSkew}deg)`,
+                filter: dragging || pressed ? 'brightness(1.08)' : undefined,
+                transition: dragging
+                  ? 'none'
+                  : pressed
+                    ? 'transform 0.18s ease-out, filter 0.18s ease-out'
+                    : 'transform 0.38s cubic-bezier(0.32, 0.72, 0.24, 1), filter 0.65s ease-out',
+              }}
+            >
+              <span className="nav-pill-gloss" />
+              <span className="nav-pill-caustic" />
+            </div>
+            {TABS.map((t) => {
             const active = tab === t.id || (t.id === 'me' && tab === 'sync');
             return (
-              <button key={t.id} type="button" className={`relative z-10 flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] transition-colors ${active ? 'font-semibold text-sage-700' : 'text-ink/55'}`} onClick={() => onTabClick(t.id)} aria-current={active ? 'page' : undefined}>
+              <button key={t.id} type="button" className={`relative z-10 flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[999px] text-[11.5px] transition-colors ${active ? 'font-semibold text-sage-700' : 'text-ink/62'}`} onClick={() => onTabClick(t.id)} aria-current={active ? 'page' : undefined}>
                 <span className="text-[19px] leading-none" aria-hidden>{t.icon}</span>
                 <span>{t.label}</span>
               </button>
             );
           })}
+          </div>
         </div>
       </nav>
       {sheet && <RecordSheet kind={sheet.kind} date={sheet.date} initial={sheet.initial} onClose={closeSheet} onSaved={onSaved} />}
