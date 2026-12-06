@@ -1,0 +1,91 @@
+{
+ "format": "shengxi-health",
+ "version": 1,
+ "exportedAt": "2026-11-14T13:30:00.000Z",
+ "days": [
+  {
+   "date": "2026-11-08",
+   "steps": 5231,
+   "sleepMinutes": 402,
+   "workouts": [],
+   "weightKg": 63.8,
+   "restingHeartRate": 62
+  },
+  {
+   "date": "2026-11-09",
+   "steps": 8904,
+   "sleepMinutes": 445,
+   "sleepStart": 1794150300000,
+   "sleepEnd": 1794177000000,
+   "workouts": [
+    {
+     "type": "跑步",
+     "minutes": 28,
+     "kcal": 210
+    }
+   ],
+   "restingHeartRate": 61
+  },
+  {
+   "date": "2026-11-10",
+   "steps": 3120,
+   "sleepMinutes": 380
+  },
+  {
+   "date": "2026-11-11",
+   "steps": 10247,
+   "sleepMinutes": 470,
+   "sleepStart": 1794322680000,
+   "sleepEnd": 1794350880000,
+   "workouts": [
+    {
+     "type": "力量训练",
+     "minutes": 45,
+     "kcal": 260
+    },
+    {
+     "type": "散步",
+     "minutes": 20
+    }
+   ],
+   "weightKg": 63.5,
+   "restingHeartRate": 60
+  },
+  {
+   "date": "2026-11-12",
+   "steps": 6745,
+   "sleepMinutes": 428
+  },
+  {
+   "date": "2026-11-13",
+   "steps": 7812,
+   "sleepMinutes": 455,
+   "sleepStart": 1794496800000,
+   "sleepEnd": 1794524100000,
+   "workouts": [
+    {
+     "type": "骑行",
+     "minutes": 35,
+     "kcal": 240
+    }
+   ],
+   "weightKg": 63.2,
+   "restingHeartRate": 61
+  },
+  {
+   "date": "2026-11-14",
+   "steps": 6103,
+   "sleepMinutes": 456,
+   "sleepStart": 1794582720000,
+   "sleepEnd": 1794610080000,
+   "workouts": [
+    {
+     "type": "瑜伽",
+     "minutes": 30
+    }
+   ],
+   "weightKg": 63,
+   "restingHeartRate": 60
+  }
+ ]
+}

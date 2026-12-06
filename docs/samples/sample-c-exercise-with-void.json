@@ -1,0 +1,124 @@
+{
+  "container": "plain",
+  "manifest": {
+    "format": "lifeos-exchange",
+    "protocolVersion": "0.1.2",
+    "sourceApp": "lifeos.shike",
+    "appVersion": "0.1.0",
+    "exportId": "b08995da-a2e9-4597-aae6-661cbaa1ad10",
+    "exportedAt": "2026-11-10T18:36:01Z",
+    "exportDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+    "timezone": "Asia/Shanghai",
+    "synthetic": true,
+    "scoringPolicy": "facts-never-produce-scores",
+    "consent": {
+      "grantedBy": "user",
+      "grantedAt": "2026-11-10T18:36:01Z",
+      "transport": "file",
+      "layers": [
+        "fact"
+      ],
+      "dateFrom": "2030-01-01",
+      "dateTo": "2030-01-10"
+    },
+    "counts": {
+      "records": 4,
+      "writes": 3,
+      "voids": 1
+    },
+    "checksum": {
+      "alg": "SHA-256",
+      "canonicalization": "RFC8785-JCS",
+      "value": "b3b082c1a5a214eb7b02442796115de9925ce0f01a676d0fb349f23ab16f8dc7"
+    }
+  },
+  "records": [
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+      "sourceRecordId": "e7aab126-965d-4c6e-bd44-6c221b1622a9",
+      "sourceRecordType": "exerciseLog",
+      "sourceUpdatedAt": "2026-11-10T18:36:01.614Z",
+      "op": "write",
+      "occurredAt": "2030-01-05T12:10:00Z",
+      "tz": "Asia/Shanghai",
+      "layer": "fact",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "metricKey": "x-exercise-minutes",
+        "value": 25,
+        "unit": "min",
+        "attributes": {
+          "localDate": "2030-01-05",
+          "exerciseType": "步行"
+        },
+        "periodStart": "2030-01-05T11:45:00Z"
+      },
+      "contentHash": "d037aa75a7f0439c7af5f96c2c683bb81484201b68bcd09124c8f3fc6b23f391"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+      "sourceRecordId": "beaf0a6e-2af2-46d3-b0bb-8ee7baa2fbbd",
+      "sourceRecordType": "exerciseLog",
+      "sourceUpdatedAt": "2026-11-10T18:36:01.613Z",
+      "op": "write",
+      "occurredAt": "2030-01-09T11:30:00Z",
+      "tz": "Asia/Shanghai",
+      "layer": "fact",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "metricKey": "x-exercise-minutes",
+        "value": 45,
+        "unit": "min",
+        "attributes": {
+          "localDate": "2030-01-09",
+          "exerciseType": "瑜伽"
+        },
+        "periodStart": "2030-01-09T10:45:00Z"
+      },
+      "contentHash": "5e0f5767fc2d6e54240128c1b44c89907e3b60616609a9b1503e79b7b863d973"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+      "sourceRecordId": "db85ce2a-8529-409e-8f78-29dcd805e8ec",
+      "sourceRecordType": "exerciseLog",
+      "sourceUpdatedAt": "2026-11-10T18:36:01.621Z",
+      "op": "write",
+      "occurredAt": "2030-01-10T11:00:00Z",
+      "tz": "Asia/Shanghai",
+      "layer": "fact",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "metricKey": "x-exercise-minutes",
+        "value": 30,
+        "unit": "min",
+        "attributes": {
+          "localDate": "2030-01-10",
+          "exerciseType": "快走"
+        },
+        "periodStart": "2030-01-10T10:30:00Z"
+      },
+      "contentHash": "e21044baff8ee1f114fe286d219b38b661ab8c2c86c0f132e3c09dc7cbdfa0a0"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+      "sourceRecordId": "121781a1-583c-4e8f-a56c-859ae2a42076",
+      "sourceRecordType": "exerciseLog",
+      "sourceUpdatedAt": "2026-11-10T18:36:01.648Z",
+      "op": "void",
+      "occurredAt": "2029-12-31T23:00:00Z",
+      "tz": "Asia/Shanghai",
+      "layer": "fact",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "reason": "来源记录已在食刻中删除",
+      "contentHash": "c40f269f494d9e3efd642fce07956cfb281a3cd74cba3dc987681e6baf02881d"
+    }
+  ]
+}

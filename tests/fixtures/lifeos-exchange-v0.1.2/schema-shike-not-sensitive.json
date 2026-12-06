@@ -1,0 +1,133 @@
+{
+  "container": "plain",
+  "manifest": {
+    "format": "lifeos-exchange",
+    "protocolVersion": "0.1.2",
+    "sourceApp": "lifeos.shike",
+    "appVersion": "0.1.0",
+    "exportId": "7e0c0001-0000-4000-8000-000000000004",
+    "exportedAt": "2030-01-08T13:00:00Z",
+    "exportDeviceId": "0b1a2c3d-0000-4000-8000-000000000004",
+    "timezone": "Asia/Shanghai",
+    "synthetic": true,
+    "scoringPolicy": "facts-never-produce-scores",
+    "consent": {
+      "grantedBy": "user",
+      "grantedAt": "2030-01-08T12:59:30Z",
+      "transport": "file",
+      "layers": [
+        "fact",
+        "feeling"
+      ],
+      "dateFrom": "2030-01-07",
+      "dateTo": "2030-01-08"
+    },
+    "counts": {
+      "records": 4,
+      "writes": 4,
+      "voids": 0
+    },
+    "checksum": {
+      "alg": "SHA-256",
+      "canonicalization": "RFC8785-JCS",
+      "value": "c617d7fcc1dfc0522cd0be6713daa87329f90a84456d773f35276ec63ccf8cf9"
+    }
+  },
+  "records": [
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "0b1a2c3d-0000-4000-8000-000000000004",
+      "tz": "Asia/Shanghai",
+      "sourceRecordId": "sleep-5d2e9a10",
+      "sourceRecordType": "sleepLog",
+      "sourceRevision": 1,
+      "op": "write",
+      "occurredAt": "2030-01-07T23:10:00Z",
+      "layer": "fact",
+      "dimensionHint": "health",
+      "sensitivity": "normal",
+      "data": {
+        "metricKey": "sleepMinutes",
+        "value": 445,
+        "unit": "min",
+        "periodStart": "2030-01-07T15:45:00Z",
+        "attributes": {
+          "bedAtLocal": "2030-01-07T23:45",
+          "wakeAtLocal": "2030-01-08T07:10",
+          "crossesMidnight": true
+        }
+      },
+      "contentHash": "f5df341d3e30fb9f1878d3f4f6a308ca554f71af4636798a88e3911016b4b83b"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "0b1a2c3d-0000-4000-8000-000000000004",
+      "tz": "Asia/Shanghai",
+      "sourceRecordId": "exercise-81c4",
+      "sourceRecordType": "exerciseLog",
+      "sourceRevision": 1,
+      "op": "write",
+      "occurredAt": "2030-01-08T11:00:00Z",
+      "layer": "fact",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "metricKey": "x-exercise-minutes",
+        "value": 30,
+        "unit": "min",
+        "periodStart": "2030-01-08T10:30:00Z",
+        "attributes": {
+          "exerciseType": "快走"
+        }
+      },
+      "contentHash": "bc40565aaab6f21547a0b8c0f0489c0bb8349965f09df4103daaef3c72b63241"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "0b1a2c3d-0000-4000-8000-000000000004",
+      "tz": "Asia/Shanghai",
+      "sourceRecordId": "meal-lunch-2030-01-08",
+      "sourceRecordType": "mealLog",
+      "sourceRevision": 1,
+      "op": "write",
+      "occurredAt": "2030-01-08T04:20:00Z",
+      "layer": "fact",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "metricKey": "x-meal-logged",
+        "value": 1,
+        "unit": "count",
+        "attributes": {
+          "slot": "lunch",
+          "foods": [
+            "米饭",
+            "番茄炒蛋",
+            "青菜"
+          ]
+        }
+      },
+      "contentHash": "f524f6ff5d3c64301a7b5281edb010f33af7d38adaf466399788a9f0e971badb"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "0b1a2c3d-0000-4000-8000-000000000004",
+      "tz": "Asia/Shanghai",
+      "sourceRecordId": "body-2030-01-08",
+      "sourceRecordType": "bodyState",
+      "sourceRevision": 1,
+      "op": "write",
+      "occurredAt": "2030-01-08T12:00:00Z",
+      "layer": "feeling",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "aspect": "bodyState",
+        "scale": "1-5",
+        "value": 4,
+        "text": "下午有点困，其他还好"
+      },
+      "contentHash": "ae337d3bed23bbf045f19b2a3daec1cdd31de1b7c7fcae7e9d7f36200e520938"
+    }
+  ]
+}

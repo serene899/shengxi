@@ -1,0 +1,214 @@
+{
+  "container": "plain",
+  "manifest": {
+    "format": "lifeos-exchange",
+    "protocolVersion": "0.1.2",
+    "sourceApp": "lifeos.shike",
+    "appVersion": "0.1.0",
+    "exportId": "63d2a921-1735-4dc3-89e4-7c5b7b56a767",
+    "exportedAt": "2026-11-10T18:36:01Z",
+    "exportDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+    "timezone": "Asia/Shanghai",
+    "synthetic": true,
+    "scoringPolicy": "facts-never-produce-scores",
+    "consent": {
+      "grantedBy": "user",
+      "grantedAt": "2026-11-10T18:36:01Z",
+      "transport": "file",
+      "layers": [
+        "fact",
+        "feeling"
+      ],
+      "dateFrom": "2030-01-10",
+      "dateTo": "2030-01-10"
+    },
+    "counts": {
+      "records": 8,
+      "writes": 8,
+      "voids": 0
+    },
+    "checksum": {
+      "alg": "SHA-256",
+      "canonicalization": "RFC8785-JCS",
+      "value": "5ac43c59795e4afc5b7e451e79493b537eee4f24067a11f6d3d2abe042857bbe"
+    }
+  },
+  "records": [
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+      "sourceRecordId": "646299cd-6caf-4adb-acd0-3cf6a387c99f",
+      "sourceRecordType": "sleepLog",
+      "sourceUpdatedAt": "2026-11-10T18:36:01.612Z",
+      "op": "write",
+      "occurredAt": "2030-01-09T23:00:00Z",
+      "tz": "Asia/Shanghai",
+      "layer": "fact",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "metricKey": "sleepMinutes",
+        "value": 470,
+        "unit": "min",
+        "attributes": {
+          "durationSource": "computed",
+          "wakeAtLocal": "2030-01-10T07:00",
+          "bedAtLocal": "2030-01-09T23:10",
+          "crossesMidnight": true,
+          "localDate": "2030-01-10"
+        },
+        "periodStart": "2030-01-09T15:10:00Z"
+      },
+      "contentHash": "80b243ab2492235be28cd3d995f77f2605a0f1f251515063fbfab5869bc75420"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+      "sourceRecordId": "2dd56751-ded5-41e9-9a8b-265271ce6f6d:bodyState",
+      "sourceRecordType": "bodyState",
+      "sourceUpdatedAt": "2026-11-10T18:36:01.613Z",
+      "op": "write",
+      "occurredAt": "2030-01-10T04:00:00Z",
+      "tz": "Asia/Shanghai",
+      "layer": "feeling",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "aspect": "bodyState",
+        "scale": "1-5",
+        "value": 4,
+        "text": "示例：肩颈有点紧"
+      },
+      "timePrecision": "date",
+      "contentHash": "9dcbbaf65fabd55a42c0dcaffb9f7debd548e0ea19f9bb53713ecd938646337b"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+      "sourceRecordId": "2dd56751-ded5-41e9-9a8b-265271ce6f6d:energy",
+      "sourceRecordType": "bodyState",
+      "sourceUpdatedAt": "2026-11-10T18:36:01.613Z",
+      "op": "write",
+      "occurredAt": "2030-01-10T04:00:00Z",
+      "tz": "Asia/Shanghai",
+      "layer": "feeling",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "aspect": "energy",
+        "scale": "1-5",
+        "value": 1
+      },
+      "timePrecision": "date",
+      "contentHash": "36ad95dfbd3f566a14d84059c370493a898440af6c11e0894e7bd9886b969ed4"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+      "sourceRecordId": "2dd56751-ded5-41e9-9a8b-265271ce6f6d:fatigue",
+      "sourceRecordType": "bodyState",
+      "sourceUpdatedAt": "2026-11-10T18:36:01.613Z",
+      "op": "write",
+      "occurredAt": "2030-01-10T04:00:00Z",
+      "tz": "Asia/Shanghai",
+      "layer": "feeling",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "aspect": "fatigue",
+        "scale": "1-5",
+        "value": 2
+      },
+      "timePrecision": "date",
+      "contentHash": "ff49eff520978a9317e5872a633f4996b3269afee3b647e0bbce13edd9bf14b2"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+      "sourceRecordId": "534fd951-e367-4622-aa5f-96fc949a8c49",
+      "sourceRecordType": "sleepLog",
+      "sourceUpdatedAt": "2026-11-10T18:36:01.621Z",
+      "op": "write",
+      "occurredAt": "2030-01-10T05:40:00Z",
+      "tz": "Asia/Shanghai",
+      "layer": "fact",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "metricKey": "sleepMinutes",
+        "value": 30,
+        "unit": "min",
+        "attributes": {
+          "durationSource": "computed",
+          "wakeAtLocal": "2030-01-10T13:40",
+          "bedAtLocal": "2030-01-10T13:10",
+          "crossesMidnight": false,
+          "localDate": "2030-01-10"
+        },
+        "periodStart": "2030-01-10T05:10:00Z"
+      },
+      "contentHash": "01f67b2f3685a38b74c04007b950a629118fc8cc31a97bee6f20f614fb4ae5fe"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+      "sourceRecordId": "93faf9bf-702b-40cc-9e08-9c24cc5e7d8b:bodyState",
+      "sourceRecordType": "bodyState",
+      "sourceUpdatedAt": "2026-11-10T18:36:01.621Z",
+      "op": "write",
+      "occurredAt": "2030-01-10T04:00:00Z",
+      "tz": "Asia/Shanghai",
+      "layer": "feeling",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "aspect": "bodyState",
+        "scale": "1-5",
+        "value": 4,
+        "text": "虚构：状态不错"
+      },
+      "timePrecision": "date",
+      "contentHash": "8864bd4cba55d21eb5a244bafc6df95da8327ffefaec3bd545b989f73d9d6ddd"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+      "sourceRecordId": "93faf9bf-702b-40cc-9e08-9c24cc5e7d8b:energy",
+      "sourceRecordType": "bodyState",
+      "sourceUpdatedAt": "2026-11-10T18:36:01.621Z",
+      "op": "write",
+      "occurredAt": "2030-01-10T04:00:00Z",
+      "tz": "Asia/Shanghai",
+      "layer": "feeling",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "aspect": "energy",
+        "scale": "1-5",
+        "value": 4
+      },
+      "timePrecision": "date",
+      "contentHash": "3611afc07919b3765b35477652dd6dd37ec502c775abb58a38ea1d60915fb601"
+    },
+    {
+      "sourceApp": "lifeos.shike",
+      "sourceDeviceId": "af9f6b51-b60a-4a83-8cec-64ce57d9e8a3",
+      "sourceRecordId": "93faf9bf-702b-40cc-9e08-9c24cc5e7d8b:fatigue",
+      "sourceRecordType": "bodyState",
+      "sourceUpdatedAt": "2026-11-10T18:36:01.621Z",
+      "op": "write",
+      "occurredAt": "2030-01-10T04:00:00Z",
+      "tz": "Asia/Shanghai",
+      "layer": "feeling",
+      "dimensionHint": "health",
+      "sensitivity": "sensitive",
+      "data": {
+        "aspect": "fatigue",
+        "scale": "1-5",
+        "value": 2
+      },
+      "timePrecision": "date",
+      "contentHash": "ef34a74ed9cf7c068e10aa2c01725b1f8ca574c9d43aa5f6819861499e0e8b22"
+    }
+  ]
+}

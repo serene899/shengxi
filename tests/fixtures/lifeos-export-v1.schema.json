@@ -1,0 +1,1422 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lifeos.local/schema/lifeos-export-v1.0.schema.json",
+  "title": "LifeosExport",
+  "description": "LIFEOS 导出格式 formatVersion 1 / schemaVersion 1.0（候选）。明文备份或加密信封二选一。formatVersion 只表示导出格式大版本（1.x 均为 \"1\"）；schemaVersion 表示本 Schema 文档的具体版本（\"1.0\"、\"1.1\"…）。所有对象 additionalProperties=false；扩展只允许放在 ext 对象内且键名以 x- 开头。跨字段规则（校验和、contentHash、修订链、平常·3 组合、指标范围与单位、IANA 时区成员资格、未解决冲突日不计入K线、H/L 约束等）由语义校验层检查，见设计文档 V0.3.1。",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/PlainBackup"
+    },
+    {
+      "$ref": "#/$defs/EncryptedBackup"
+    }
+  ],
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "DayId": {
+      "type": "string",
+      "pattern": "^day-[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "LocalDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "DateTime": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339，必须带 Z 或时区偏移"
+    },
+    "UtcInstant": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "UTC 时刻，必须以 Z 结尾"
+    },
+    "TimeZone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^(UTC|[A-Za-z]+(/[A-Za-z0-9_+-]+)+)$",
+      "description": "IANA 时区名初筛。形态须为 UTC 或 Area/Location（如 Asia/Shanghai）。CST、GMT+8 等缩写在此层拒绝。通过初筛后，语义层再用 IANA 时区数据库（Intl.supportedValuesOf('timeZone') 或等同 tzdb）校验成员资格；Foo/Bar 能通过本正则，但不是合法 IANA 时区，须被语义层拒绝。"
+    },
+    "Sha256Hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Rating": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "Dimension": {
+      "type": "string",
+      "enum": [
+        "finance",
+        "work",
+        "health",
+        "learning",
+        "emotion",
+        "spirit"
+      ]
+    },
+    "RecordType": {
+      "type": "string",
+      "enum": [
+        "day",
+        "moment",
+        "event",
+        "fact",
+        "weights"
+      ]
+    },
+    "AnchorsVersion": {
+      "type": "string",
+      "pattern": "^anchors@[0-9]+\\.[0-9]+(-candidate)?$"
+    },
+    "Ext": {
+      "type": "object",
+      "description": "扩展命名空间：键必须为 x-xxx，导入导出原样保留，应用不解释",
+      "propertyNames": {
+        "pattern": "^x-[a-z0-9][a-z0-9-]*$"
+      }
+    },
+    "TimeContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capturedAt",
+        "tz",
+        "boundaryHour"
+      ],
+      "properties": {
+        "capturedAt": {
+          "$ref": "#/$defs/UtcInstant"
+        },
+        "tz": {
+          "$ref": "#/$defs/TimeZone"
+        },
+        "boundaryHour": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        }
+      }
+    },
+    "DimRecorded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "rating"
+      ],
+      "properties": {
+        "state": {
+          "const": "recorded"
+        },
+        "rating": {
+          "$ref": "#/$defs/Rating"
+        },
+        "uneventful": {
+          "type": "boolean",
+          "description": "是否为用户主动确认的“平常·3”。只能由确认操作写入，不能因 rating=3 自动置真。"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "uneventfulConfirmedAt": {
+          "$ref": "#/$defs/UtcInstant",
+          "description": "用户确认平常·3 的 UTC 时刻。uneventful=true 时语义层要求必填，且 rating 必须为 3。"
+        }
+      }
+    },
+    "DimNotApplicable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "const": "na"
+        },
+        "naReason": {
+          "type": "string",
+          "maxLength": 100
+        }
+      }
+    },
+    "DimState": {
+      "description": "三态中的两态；缺失 = 该维度键不存在",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DimRecorded"
+        },
+        {
+          "$ref": "#/$defs/DimNotApplicable"
+        }
+      ]
+    },
+    "DayData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "overall",
+        "dims",
+        "backfilled",
+        "anchorsVersion",
+        "timeContext"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "full",
+            "lowEnergy"
+          ]
+        },
+        "overall": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "close"
+          ],
+          "properties": {
+            "morning": {
+              "$ref": "#/$defs/Rating"
+            },
+            "close": {
+              "$ref": "#/$defs/Rating"
+            }
+          }
+        },
+        "dims": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "finance": {
+              "$ref": "#/$defs/DimState"
+            },
+            "work": {
+              "$ref": "#/$defs/DimState"
+            },
+            "health": {
+              "$ref": "#/$defs/DimState"
+            },
+            "learning": {
+              "$ref": "#/$defs/DimState"
+            },
+            "emotion": {
+              "$ref": "#/$defs/DimState"
+            },
+            "spirit": {
+              "$ref": "#/$defs/DimState"
+            }
+          }
+        },
+        "keyThing": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "backfilled": {
+          "type": "boolean"
+        },
+        "backfillLagDays": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "anchorsVersion": {
+          "$ref": "#/$defs/AnchorsVersion"
+        },
+        "timeContext": {
+          "$ref": "#/$defs/TimeContext"
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        }
+      }
+    },
+    "MomentData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "score",
+        "text",
+        "timeContext"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "high",
+            "low"
+          ]
+        },
+        "score": {
+          "$ref": "#/$defs/Rating"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "dimension": {
+          "$ref": "#/$defs/Dimension"
+        },
+        "relatedDims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Dimension"
+          },
+          "uniqueItems": true,
+          "description": "uniqueItems + 枚举已保证最多 6 项"
+        },
+        "timeContext": {
+          "$ref": "#/$defs/TimeContext"
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        }
+      }
+    },
+    "EventData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "kind",
+        "importance",
+        "startDate"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "milestone",
+            "job",
+            "relationship",
+            "family",
+            "move",
+            "health",
+            "trip",
+            "book",
+            "film",
+            "other"
+          ]
+        },
+        "dimension": {
+          "$ref": "#/$defs/Dimension"
+        },
+        "importance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "startDate": {
+          "$ref": "#/$defs/LocalDate"
+        },
+        "endDate": {
+          "$ref": "#/$defs/LocalDate"
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        }
+      }
+    },
+    "FactData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metricKey",
+        "value",
+        "unit",
+        "timeContext"
+      ],
+      "description": "V1 可选事实。metricKey 必须是指标字典中的键。单位与范围的细致规则、货币代码成员资格由语义层按 MetricDictionary 执行。value 在本层要求 ≥0（禁止负数）。",
+      "properties": {
+        "metricKey": {
+          "$ref": "#/$defs/MetricKey"
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "min",
+            "currency"
+          ]
+        },
+        "currency": {
+          "$ref": "#/$defs/Iso4217Code"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "timeContext": {
+          "$ref": "#/$defs/TimeContext"
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        }
+      }
+    },
+    "WeightsData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "effectiveFrom",
+        "weights"
+      ],
+      "properties": {
+        "effectiveFrom": {
+          "$ref": "#/$defs/LocalDate"
+        },
+        "weights": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "finance",
+            "work",
+            "health",
+            "learning",
+            "emotion",
+            "spirit"
+          ],
+          "properties": {
+            "finance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "work": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "health": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "learning": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "emotion": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "spirit": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          }
+        }
+      }
+    },
+    "EntityDay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recordType",
+        "id",
+        "logicalDate",
+        "createdAt"
+      ],
+      "properties": {
+        "recordType": {
+          "const": "day"
+        },
+        "id": {
+          "$ref": "#/$defs/DayId"
+        },
+        "logicalDate": {
+          "$ref": "#/$defs/LocalDate"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        }
+      }
+    },
+    "EntityDated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recordType",
+        "id",
+        "logicalDate",
+        "createdAt"
+      ],
+      "properties": {
+        "recordType": {
+          "type": "string",
+          "enum": [
+            "moment",
+            "fact"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "logicalDate": {
+          "$ref": "#/$defs/LocalDate"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        }
+      }
+    },
+    "EntityUndated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recordType",
+        "id",
+        "createdAt"
+      ],
+      "properties": {
+        "recordType": {
+          "type": "string",
+          "enum": [
+            "event",
+            "weights"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        }
+      }
+    },
+    "Entity": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/EntityDay"
+        },
+        {
+          "$ref": "#/$defs/EntityDated"
+        },
+        {
+          "$ref": "#/$defs/EntityUndated"
+        }
+      ]
+    },
+    "RevisionCommon": {
+      "type": "object",
+      "required": [
+        "revisionId",
+        "recordType",
+        "recordId",
+        "revNo",
+        "parentRevisionId",
+        "op",
+        "contentHash",
+        "createdAt",
+        "deviceId",
+        "source"
+      ],
+      "properties": {
+        "revisionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "recordType": {
+          "$ref": "#/$defs/RecordType"
+        },
+        "recordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "revNo": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parentRevisionId": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "write",
+            "void",
+            "restore"
+          ]
+        },
+        "contentHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "manual",
+            "import",
+            "accepted-suggestion"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "originRevisionId": {
+          "$ref": "#/$defs/Uuid",
+          "description": "合并时因 ID 冲突被重新编号，记录原 revisionId"
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        },
+        "originalRecordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "V0.3.2：实体 ID 冲突重新编号前的原 recordId。与 originalContentHash 必须同时出现。"
+        },
+        "originalContentHash": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "V0.3.2/V0.3.3：重新编号前、来源文件中的原 contentHash。只要出现 originalRecordId 或 originalParentRevisionId 就必须出现；用这两项（缺省取当前值）重算必须等于它。"
+        },
+        "originalParentRevisionId": {
+          "$ref": "#/$defs/Uuid",
+          "description": "V0.3.3：导入时父修订被重新编号前的 parentRevisionId（来源文件中的值）。与 originalContentHash 同时出现。"
+        }
+      }
+    },
+    "RevisionDayWrite": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/RevisionCommon"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "required": [
+        "data"
+      ],
+      "properties": {
+        "recordType": {
+          "const": "day"
+        },
+        "op": {
+          "const": "write"
+        },
+        "data": {
+          "$ref": "#/$defs/DayData"
+        }
+      },
+      "type": "object"
+    },
+    "RevisionMomentWrite": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/RevisionCommon"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "required": [
+        "data"
+      ],
+      "properties": {
+        "recordType": {
+          "const": "moment"
+        },
+        "op": {
+          "const": "write"
+        },
+        "data": {
+          "$ref": "#/$defs/MomentData"
+        }
+      },
+      "type": "object"
+    },
+    "RevisionEventWrite": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/RevisionCommon"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "required": [
+        "data"
+      ],
+      "properties": {
+        "recordType": {
+          "const": "event"
+        },
+        "op": {
+          "const": "write"
+        },
+        "data": {
+          "$ref": "#/$defs/EventData"
+        }
+      },
+      "type": "object"
+    },
+    "RevisionFactWrite": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/RevisionCommon"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "required": [
+        "data"
+      ],
+      "properties": {
+        "recordType": {
+          "const": "fact"
+        },
+        "op": {
+          "const": "write"
+        },
+        "data": {
+          "$ref": "#/$defs/FactData"
+        }
+      },
+      "type": "object"
+    },
+    "RevisionWeightsWrite": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/RevisionCommon"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "required": [
+        "data"
+      ],
+      "properties": {
+        "recordType": {
+          "const": "weights"
+        },
+        "op": {
+          "const": "write"
+        },
+        "data": {
+          "$ref": "#/$defs/WeightsData"
+        }
+      },
+      "type": "object"
+    },
+    "RevisionTombstone": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/RevisionCommon"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "description": "作废 / 恢复：不带 data，内容保留在历史修订中",
+      "properties": {
+        "op": {
+          "enum": [
+            "void",
+            "restore"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Revision": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RevisionDayWrite"
+        },
+        {
+          "$ref": "#/$defs/RevisionMomentWrite"
+        },
+        {
+          "$ref": "#/$defs/RevisionEventWrite"
+        },
+        {
+          "$ref": "#/$defs/RevisionFactWrite"
+        },
+        {
+          "$ref": "#/$defs/RevisionWeightsWrite"
+        },
+        {
+          "$ref": "#/$defs/RevisionTombstone"
+        }
+      ]
+    },
+    "AnchorList": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "minItems": 5,
+      "maxItems": 5
+    },
+    "AnchorSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "createdAt",
+        "anchors"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/AnchorsVersion"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "candidate",
+            "frozen"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "frozenAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "anchors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "finance",
+            "work",
+            "health",
+            "learning",
+            "emotion",
+            "spirit"
+          ],
+          "properties": {
+            "finance": {
+              "$ref": "#/$defs/AnchorList"
+            },
+            "work": {
+              "$ref": "#/$defs/AnchorList"
+            },
+            "health": {
+              "$ref": "#/$defs/AnchorList"
+            },
+            "learning": {
+              "$ref": "#/$defs/AnchorList"
+            },
+            "emotion": {
+              "$ref": "#/$defs/AnchorList"
+            },
+            "spirit": {
+              "$ref": "#/$defs/AnchorList"
+            }
+          }
+        }
+      }
+    },
+    "Conflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "recordId",
+        "revisionIds",
+        "reason",
+        "detectedAt",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "recordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "revisionIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Uuid"
+          },
+          "minItems": 2,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "divergent-leaves",
+            "revision-id-collision",
+            "entity-id-collision"
+          ]
+        },
+        "detectedAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "resolved"
+          ]
+        },
+        "resolvedByRevisionId": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "Settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dayBoundaryHour",
+        "weekStartsOn"
+      ],
+      "properties": {
+        "dayBoundaryHour": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        },
+        "weekStartsOn": {
+          "const": 1,
+          "description": "1 = 周一"
+        },
+        "dailyKEnabled": {
+          "type": "boolean"
+        },
+        "colorScheme": {
+          "type": "string",
+          "enum": [
+            "neutral",
+            "redUp",
+            "greenUp"
+          ]
+        },
+        "backupReminderDays": {
+          "type": "integer",
+          "minimum": 7,
+          "maximum": 90
+        },
+        "markdownExport": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "includeDimNotes": {
+              "type": "boolean"
+            },
+            "includeMoments": {
+              "type": "boolean"
+            },
+            "includeKeyThing": {
+              "type": "boolean"
+            },
+            "includeEvents": {
+              "type": "boolean"
+            },
+            "includeFacts": {
+              "type": "boolean"
+            }
+          }
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        }
+      }
+    },
+    "Manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "formatVersion",
+        "schemaVersion",
+        "appVersion",
+        "exportedAt",
+        "exportDeviceId",
+        "timezone",
+        "synthetic",
+        "counts",
+        "checksum"
+      ],
+      "properties": {
+        "format": {
+          "const": "lifeos-backup"
+        },
+        "formatVersion": {
+          "$ref": "#/$defs/FormatVersion"
+        },
+        "schemaVersion": {
+          "$ref": "#/$defs/SchemaVersion"
+        },
+        "appVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
+        },
+        "exportedAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "exportDeviceId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "timezone": {
+          "$ref": "#/$defs/TimeZone"
+        },
+        "synthetic": {
+          "type": "boolean"
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entities",
+            "revisions",
+            "anchorSets",
+            "conflicts"
+          ],
+          "properties": {
+            "entities": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "revisions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "anchorSets": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "conflicts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "remaps": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "checksum": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "alg",
+            "canonicalization",
+            "value"
+          ],
+          "properties": {
+            "alg": {
+              "const": "SHA-256"
+            },
+            "canonicalization": {
+              "const": "RFC8785-JCS"
+            },
+            "value": {
+              "$ref": "#/$defs/Sha256Hex"
+            }
+          }
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        }
+      }
+    },
+    "Payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entities",
+        "revisions",
+        "anchorSets",
+        "conflicts",
+        "settings"
+      ],
+      "properties": {
+        "entities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Entity"
+          }
+        },
+        "revisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Revision"
+          }
+        },
+        "anchorSets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AnchorSet"
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Conflict"
+          }
+        },
+        "settings": {
+          "$ref": "#/$defs/Settings"
+        },
+        "remaps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RemapEntry"
+          },
+          "description": "V0.3.2 可选：重新编号台账"
+        }
+      }
+    },
+    "PlainBackup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "container",
+        "manifest",
+        "payload"
+      ],
+      "properties": {
+        "container": {
+          "const": "plain"
+        },
+        "manifest": {
+          "$ref": "#/$defs/Manifest"
+        },
+        "payload": {
+          "$ref": "#/$defs/Payload"
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        }
+      }
+    },
+    "EncryptedBackup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "container",
+        "format",
+        "formatVersion",
+        "schemaVersion",
+        "exportedAt",
+        "encryption",
+        "ciphertext"
+      ],
+      "properties": {
+        "container": {
+          "const": "encrypted"
+        },
+        "format": {
+          "const": "lifeos-backup"
+        },
+        "formatVersion": {
+          "$ref": "#/$defs/FormatVersion"
+        },
+        "exportedAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "encryption": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "alg",
+            "keyLength",
+            "tagLength",
+            "kdf",
+            "kdfHash",
+            "iterations",
+            "salt",
+            "iv"
+          ],
+          "properties": {
+            "alg": {
+              "const": "AES-GCM"
+            },
+            "keyLength": {
+              "const": 256
+            },
+            "tagLength": {
+              "const": 128
+            },
+            "kdf": {
+              "const": "PBKDF2"
+            },
+            "kdfHash": {
+              "const": "SHA-256"
+            },
+            "iterations": {
+              "type": "integer",
+              "minimum": 600000,
+              "maximum": 10000000
+            },
+            "salt": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/]{22}==$",
+              "description": "16 字节随机盐，Base64"
+            },
+            "iv": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/]{16}$",
+              "description": "12 字节随机 nonce，Base64，每次加密重新生成"
+            }
+          }
+        },
+        "ciphertext": {
+          "type": "string",
+          "minLength": 24,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+          "description": "明文为一个完整的 PlainBackup JSON（UTF-8），含 16 字节认证标签"
+        },
+        "schemaVersion": {
+          "$ref": "#/$defs/SchemaVersion"
+        }
+      }
+    },
+    "MetricKey": {
+      "type": "string",
+      "enum": [
+        "sleepMinutes",
+        "studyMinutes",
+        "workMinutes",
+        "spendAmount"
+      ],
+      "description": "V1 四项可选事实的指标键。只记录事实，绝不自动转换成评分。"
+    },
+    "Iso4217Code": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 货币代码的形态初筛。语义层再校验是否属于官方代码表（如 Intl.supportedValuesOf('currency')）。RMB 等非官方写法须拒绝，应使用 CNY。"
+    },
+    "MetricDictionary": {
+      "description": "V1 事实指标字典（规范定义，供文档与语义层共用）。事实只记录，不自动转评分。负数一律不允许。时长统一用分钟，避免小数小时并保证一天内上限为 1440。",
+      "const": [
+        {
+          "metricKey": "sleepMinutes",
+          "unit": "min",
+          "valueType": "integer",
+          "min": 0,
+          "max": 1440,
+          "allowNegative": false,
+          "currency": false,
+          "label": "睡眠时长",
+          "rationale": "选用分钟而非小时：7 小时 30 分为 450，无需小数；上限 1440 对应 24 小时整，超出即视为无意义输入。"
+        },
+        {
+          "metricKey": "studyMinutes",
+          "unit": "min",
+          "valueType": "integer",
+          "min": 0,
+          "max": 1440,
+          "allowNegative": false,
+          "currency": false,
+          "label": "学习分钟",
+          "rationale": "与睡眠、工作同一单位家族；一天至多 1440 分钟。"
+        },
+        {
+          "metricKey": "workMinutes",
+          "unit": "min",
+          "valueType": "integer",
+          "min": 0,
+          "max": 1440,
+          "allowNegative": false,
+          "currency": false,
+          "label": "工作时长",
+          "rationale": "选用分钟而非小时，便于与其他时长指标对齐；界面可显示为小时+分钟。"
+        },
+        {
+          "metricKey": "spendAmount",
+          "unit": "currency",
+          "valueType": "number",
+          "min": 0,
+          "max": 10000000,
+          "decimals": 2,
+          "allowNegative": false,
+          "currency": true,
+          "label": "当日支出",
+          "rationale": "采用金额+ISO 4217 货币，而非写死 spendCNY，以便未来旅行或多币种；V1 界面默认 CNY。上限 1000 万用于拦截明显笔误，不是生活上限。"
+        }
+      ]
+    },
+    "FormatVersion": {
+      "type": "string",
+      "const": "1",
+      "description": "导出格式大版本。1.x 始终为 \"1\"；不兼容变更才升为 \"2\"。"
+    },
+    "SchemaVersion": {
+      "type": "string",
+      "const": "1.0",
+      "description": "本 Schema 文档版本。本文件只接受 \"1.0\"。未来 1.1 将发布独立 Schema 文件，const 为 \"1.1\"，formatVersion 仍为 \"1\"。"
+    },
+    "SchemaVersionString": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$",
+      "description": "1.x 的 schemaVersion 形态。本 1.0 文件的 Manifest/信封仍使用 const \"1.0\" 的 SchemaVersion。"
+    },
+    "RemapEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id",
+        "reason",
+        "recordType",
+        "oldRecordId",
+        "newRecordId",
+        "sourceDeviceId",
+        "entityFingerprint",
+        "sourceExportChecksum",
+        "createdAt"
+      ],
+      "description": "V0.3.2：实体重新编号台账条目。唯一键 (sourceDeviceId, oldRecordId, entityFingerprint)。",
+      "properties": {
+        "kind": {
+          "const": "entity"
+        },
+        "id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "reason": {
+          "const": "entity-id-collision"
+        },
+        "recordType": {
+          "type": "string",
+          "enum": [
+            "moment",
+            "fact",
+            "event",
+            "weights"
+          ],
+          "description": "day 实体 ID 由日期决定，永不重新编号"
+        },
+        "oldRecordId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "newRecordId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "sourceDeviceId": {
+          "$ref": "#/$defs/Uuid",
+          "description": "来源文件 manifest.exportDeviceId"
+        },
+        "entityFingerprint": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "SHA-256(JCS(来源实体，去掉 ext))"
+        },
+        "sourceExportChecksum": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "来源文件 manifest.checksum.value，仅作溯源，不参与唯一键"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/DateTime"
+        }
+      }
+    },
+    "RemapRevision": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "V0.3.3：修订重新编号台账条目（同 revisionId、不同内容）。唯一键 (sourceDeviceId, oldRevisionId, sourceContentHash)。重新导入时先查台账，命中则复用 newRevisionId。",
+      "required": [
+        "kind",
+        "id",
+        "reason",
+        "recordType",
+        "recordId",
+        "oldRevisionId",
+        "newRevisionId",
+        "sourceDeviceId",
+        "sourceContentHash",
+        "sourceExportChecksum",
+        "createdAt"
+      ],
+      "properties": {
+        "kind": {
+          "const": "revision"
+        },
+        "id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "reason": {
+          "const": "revision-id-collision"
+        },
+        "recordType": {
+          "$ref": "#/$defs/RecordType"
+        },
+        "recordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "该修订在本机的最终 recordId"
+        },
+        "oldRevisionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "newRevisionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "sourceDeviceId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "sourceContentHash": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "来源文件中该修订的 contentHash"
+        },
+        "sourceExportChecksum": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "仅作溯源，不参与唯一键"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/DateTime"
+        }
+      }
+    },
+    "RemapEntry": {
+      "description": "V0.3.3：重新编号台账条目，按 kind 区分实体与修订。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RemapEntity"
+        },
+        {
+          "$ref": "#/$defs/RemapRevision"
+        }
+      ]
+    }
+  }
+}

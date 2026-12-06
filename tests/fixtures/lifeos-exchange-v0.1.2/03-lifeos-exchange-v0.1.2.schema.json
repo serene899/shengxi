@@ -1,0 +1,1052 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lifeos.local/schema/lifeos-exchange-v0.1.2.schema.json",
+  "title": "LifeosExchange",
+  "description": "LIFEOS 数据交换协议 草案 v0.1.2（未冻结，未经创始人与 ChatGPT 审核）。用途：钱在哪 / 食刻 / 阅迹 / AI交易 → 人生K线图的单向、用户授权的文件交换。与 lifeos-export-v1（V0.3.3）共用字段命名与基础类型（Uuid、UtcInstant、TimeZone、Sha256Hex、Dimension、Ext、Iso4217Code、checksum 写法）。所有对象 additionalProperties=false；扩展只放 ext 且键名 x- 开头。跨字段规则（contentHash、checksum、counts、记录 sourceApp 与 manifest 一致、IANA 时区成员资格、ISO 4217 成员资格、禁止照片等）由语义层检查，见 03-LIFEOS数据交换协议-草案v0.1.2.md。来源数据只记录事实，绝不自动产生评分。",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ExchangePlain"
+    },
+    {
+      "$ref": "#/$defs/ExchangeEncrypted"
+    }
+  ],
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "LocalDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "DateTime": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339，必须带 Z 或时区偏移（同 lifeos-export-v1）"
+    },
+    "UtcInstant": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "UTC 时刻，必须以 Z 结尾（同 lifeos-export-v1）"
+    },
+    "TimeZone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^(UTC|[A-Za-z]+(/[A-Za-z0-9_+-]+)+)$",
+      "description": "IANA 时区名初筛（同 lifeos-export-v1）；成员资格由语义层校验"
+    },
+    "Sha256Hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Dimension": {
+      "type": "string",
+      "enum": [
+        "finance",
+        "work",
+        "health",
+        "learning",
+        "emotion",
+        "spirit"
+      ],
+      "description": "与 lifeos-export-v1 Dimension 完全相同。交换协议里只作为“维度提示”，不计分。"
+    },
+    "Ext": {
+      "type": "object",
+      "description": "扩展命名空间：键必须为 x-xxx，原样保留，应用不解释（同 lifeos-export-v1）",
+      "propertyNames": {
+        "pattern": "^x-[a-z0-9][a-z0-9-]*$"
+      }
+    },
+    "Iso4217Code": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 形态初筛；成员资格由语义层校验（RMB 须拒绝，用 CNY）"
+    },
+    "AssetCode": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{2,10}$",
+      "description": "非法定货币的资产代码（如 USDT、BTC）。只允许用于待审核候选指标，不能用于 V1 spendAmount。"
+    },
+    "SemVer": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
+    },
+    "AppId": {
+      "type": "string",
+      "enum": [
+        "lifeos.life-kline",
+        "lifeos.ai-trading",
+        "lifeos.money-where",
+        "lifeos.shike",
+        "lifeos.yueji"
+      ],
+      "description": "LIFEOS 统一 App 标识（唯一写法）。lifeos.<项目英文短名>，全小写，连字符分词。"
+    },
+    "SourceAppId": {
+      "type": "string",
+      "enum": [
+        "lifeos.ai-trading",
+        "lifeos.money-where",
+        "lifeos.shike",
+        "lifeos.yueji"
+      ],
+      "description": "v0.1 允许作为数据来源的 App。人生K线图只接收，不作为来源。"
+    },
+    "Layer": {
+      "type": "string",
+      "enum": [
+        "fact",
+        "feeling",
+        "story"
+      ],
+      "description": "人生K线图三层数据：事实层 / 感受层 / 故事层"
+    },
+    "Sensitivity": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "sensitive"
+      ],
+      "description": "sensitive = 健康、财务、交易类。语义：导入预览默认折叠、不进 Markdown 导出、建议加密容器。"
+    },
+    "V1MetricKey": {
+      "type": "string",
+      "enum": [
+        "sleepMinutes",
+        "studyMinutes",
+        "workMinutes",
+        "spendAmount"
+      ],
+      "description": "与 lifeos-export-v1 MetricKey 完全相同（V0.3.3 冻结的 V1 指标字典）。人生K线图 V1 只导入这四项。"
+    },
+    "CandidateMetricKey": {
+      "type": "string",
+      "enum": [
+        "x-exercise-minutes",
+        "x-meal-logged",
+        "x-pages-read",
+        "x-reading-progress-percent",
+        "x-asset-snapshot-amount",
+        "x-income-amount",
+        "x-balance-change-amount",
+        "x-realized-pnl-amount",
+        "x-equity-close-amount",
+        "x-trade-count",
+        "x-unrealized-pnl-amount",
+        "x-cash-movement-amount",
+        "x-reading-session"
+      ],
+      "description": "待审核候选指标（未进入 V0.3.3 字典）。来源 App 可以导出；人生K线图 V1 导入时只保留在导入台账、不写入事实层，直到字典扩展经创始人与 ChatGPT 审核。"
+    },
+    "Consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grantedBy",
+        "grantedAt",
+        "transport",
+        "layers"
+      ],
+      "properties": {
+        "grantedBy": {
+          "const": "user"
+        },
+        "grantedAt": {
+          "$ref": "#/$defs/UtcInstant",
+          "description": "用户在来源 App 点击“导出给人生K线图”并确认的时刻"
+        },
+        "transport": {
+          "const": "file",
+          "description": "v0.1 只允许用户手动文件交换。同步通道（sync）尚未设计批准，Schema 层拒绝。"
+        },
+        "layers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Layer"
+          },
+          "description": "用户本次授权导出的层"
+        },
+        "dateFrom": {
+          "$ref": "#/$defs/LocalDate"
+        },
+        "dateTo": {
+          "$ref": "#/$defs/LocalDate"
+        }
+      }
+    },
+    "Manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "protocolVersion",
+        "sourceApp",
+        "appVersion",
+        "exportId",
+        "exportedAt",
+        "exportDeviceId",
+        "timezone",
+        "synthetic",
+        "scoringPolicy",
+        "consent",
+        "counts",
+        "checksum"
+      ],
+      "properties": {
+        "format": {
+          "const": "lifeos-exchange"
+        },
+        "protocolVersion": {
+          "type": "string",
+          "enum": [
+            "0.1",
+            "0.1.1",
+            "0.1.2"
+          ],
+          "description": "交换协议版本。读取方接受 0.1、0.1.1、0.1.2；写入方应写 0.1.2。冻结后为 1.0。"
+        },
+        "sourceApp": {
+          "$ref": "#/$defs/SourceAppId"
+        },
+        "appVersion": {
+          "$ref": "#/$defs/SemVer"
+        },
+        "exportId": {
+          "$ref": "#/$defs/Uuid",
+          "description": "本次导出批次 ID。人生K线图按它登记导入批次，用于“整批撤回”。"
+        },
+        "exportedAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "exportDeviceId": {
+          "$ref": "#/$defs/Uuid",
+          "description": "来源 App 安装 ID（同 lifeos-export-v1 的 exportDeviceId 含义）"
+        },
+        "timezone": {
+          "$ref": "#/$defs/TimeZone"
+        },
+        "synthetic": {
+          "type": "boolean",
+          "description": "true = 虚构测试数据。在线 AI、演示、测试只能用 synthetic=true 的文件。"
+        },
+        "scoringPolicy": {
+          "const": "facts-never-produce-scores",
+          "description": "固定值：本文件任何内容都不得被自动转换成六维评分或整体状态。"
+        },
+        "consent": {
+          "$ref": "#/$defs/Consent"
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "records",
+            "writes",
+            "voids"
+          ],
+          "properties": {
+            "records": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "writes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "voids": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "checksum": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "alg",
+            "canonicalization",
+            "value"
+          ],
+          "properties": {
+            "alg": {
+              "const": "SHA-256"
+            },
+            "canonicalization": {
+              "const": "RFC8785-JCS"
+            },
+            "value": {
+              "$ref": "#/$defs/Sha256Hex",
+              "description": "SHA-256(JCS(records 数组))"
+            }
+          }
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        }
+      }
+    },
+    "RecordCommon": {
+      "type": "object",
+      "required": [
+        "sourceApp",
+        "sourceDeviceId",
+        "sourceRecordId",
+        "sourceRecordType",
+        "op",
+        "occurredAt",
+        "tz",
+        "layer",
+        "sensitivity",
+        "contentHash"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "sourceRevision"
+          ]
+        },
+        {
+          "required": [
+            "sourceUpdatedAt"
+          ]
+        }
+      ],
+      "properties": {
+        "sourceApp": {
+          "$ref": "#/$defs/SourceAppId"
+        },
+        "sourceDeviceId": {
+          "$ref": "#/$defs/Uuid",
+          "description": "写下这条记录的来源设备 / 安装 ID，仅作溯源，不参与去重键"
+        },
+        "sourceRecordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "description": "来源 App 内的原始记录 ID，必须在该 App 内全局唯一且永不复用（推荐 UUID v4）。去重键 = (sourceApp, sourceRecordId)。"
+        },
+        "sourceRecordType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z][a-zA-Z0-9]*$",
+          "description": "来源 App 内部的记录类型名，如 sleepLog、bookProgress，仅作溯源"
+        },
+        "sourceRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "来源记录的修订号，每次修改 +1"
+        },
+        "sourceUpdatedAt": {
+          "$ref": "#/$defs/UtcInstant",
+          "description": "来源记录最后修改时刻（UTC）"
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "write",
+            "void"
+          ],
+          "description": "沿用 lifeos-export-v1 的 op 命名：write = 新增或修改；void = 撤回（墓碑）"
+        },
+        "occurredAt": {
+          "$ref": "#/$defs/UtcInstant",
+          "description": "事情发生的 UTC 时刻。时长类事实取结束时刻（如起床时刻）。人生K线图用它 + tz + 本机日界（默认 04:00）自己算 logicalDate；来源 App 不提供 logicalDate。"
+        },
+        "tz": {
+          "$ref": "#/$defs/TimeZone",
+          "description": "事情发生时设备所在 IANA 时区"
+        },
+        "layer": {
+          "$ref": "#/$defs/Layer"
+        },
+        "dimensionHint": {
+          "$ref": "#/$defs/Dimension",
+          "description": "主维度提示，只用于归类与检索；人生K线图可改；绝不计分"
+        },
+        "sensitivity": {
+          "$ref": "#/$defs/Sensitivity"
+        },
+        "simulated": {
+          "type": "boolean",
+          "description": "true = 模拟交易产生的数据（不是真实资金）。AI交易系统 v0.1 必须为 true。"
+        },
+        "contentHash": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "SHA-256(JCS(记录去掉 contentHash、sourceRevision、sourceUpdatedAt、sourceDeviceId、ext 之后的对象))"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        },
+        "timePrecision": {
+          "type": "string",
+          "enum": [
+            "instant",
+            "date"
+          ],
+          "description": "v0.1.2：occurredAt 的精度。缺省 instant（真实时刻）。date = 来源只记了日期：occurredAt 必须取该日期在 tz 下的当地 12:00（语义层 X14），人生K线图只用它归日，不显示具体时刻。"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "sourceApp": {
+                "enum": [
+                  "lifeos.ai-trading",
+                  "lifeos.money-where",
+                  "lifeos.shike"
+                ]
+              }
+            },
+            "required": [
+              "sourceApp"
+            ]
+          },
+          "then": {
+            "properties": {
+              "sensitivity": {
+                "const": "sensitive"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "sourceApp": {
+                "const": "lifeos.ai-trading"
+              }
+            },
+            "required": [
+              "sourceApp"
+            ]
+          },
+          "then": {
+            "required": [
+              "simulated"
+            ],
+            "properties": {
+              "simulated": {
+                "const": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Attributes": {
+      "type": "object",
+      "maxProperties": 20,
+      "propertyNames": {
+        "pattern": "^[a-z][a-zA-Z0-9]{0,39}$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string",
+            "maxLength": 200
+          },
+          {
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ]
+      },
+      "description": "来源原始细节（只保存、展示，不参与计算）。v0.1.1：数字不允许负数，有方向的值用成对的 xxxDirection 字符串表示。字符串上限 200 字，因此不能携带照片；照片键名由语义层拒绝。"
+    },
+    "FactData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metricKey",
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "metricKey": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/V1MetricKey"
+            },
+            {
+              "$ref": "#/$defs/CandidateMetricKey"
+            }
+          ]
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "description": "沿用 V1 规则：禁止负数。有增减方向的金额用 direction 表示。 金额最多两位小数由语义层检查（X12），避免浮点 multipleOf 误判。"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "min",
+            "currency",
+            "count",
+            "page",
+            "percent"
+          ]
+        },
+        "currency": {
+          "$ref": "#/$defs/Iso4217Code"
+        },
+        "assetCode": {
+          "$ref": "#/$defs/AssetCode",
+          "description": "非法定货币资产代码，仅用于候选指标；金额最多 8 位小数（语义层 X12）"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "increase",
+            "decrease",
+            "none"
+          ],
+          "description": "仅用于有增减方向的金额指标。value=0 时必须为 none；value>0 时必须为 increase 或 decrease（语义层 X13）。"
+        },
+        "periodStart": {
+          "$ref": "#/$defs/UtcInstant",
+          "description": "时长类事实的开始时刻（如入睡）；occurredAt 为结束时刻"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "attributes": {
+          "$ref": "#/$defs/Attributes"
+        },
+        "isFinal": {
+          "type": "boolean",
+          "description": "v0.1.1：按时段汇总的事实（如当日权益、当日笔数）在时段未结束时为 false；时段结束后以同一 sourceRecordId、更高修订号重新导出为 true。缺省视为 true。"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "metricKey": {
+                "enum": [
+                  "sleepMinutes",
+                  "studyMinutes",
+                  "workMinutes",
+                  "x-exercise-minutes"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "unit": {
+                "const": "min"
+              },
+              "value": {
+                "type": "integer",
+                "maximum": 1440
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "currency"
+                  ]
+                },
+                {
+                  "required": [
+                    "assetCode"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "metricKey": {
+                "const": "spendAmount"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "currency"
+            ],
+            "properties": {
+              "unit": {
+                "const": "currency"
+              },
+              "value": {
+                "maximum": 10000000,
+                "type": "number"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "assetCode"
+                  ]
+                },
+                {
+                  "required": [
+                    "direction"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "metricKey": {
+                "enum": [
+                  "x-asset-snapshot-amount",
+                  "x-income-amount",
+                  "x-balance-change-amount",
+                  "x-realized-pnl-amount",
+                  "x-equity-close-amount",
+                  "x-unrealized-pnl-amount",
+                  "x-cash-movement-amount"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "unit": {
+                "const": "currency"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "currency"
+                ]
+              },
+              {
+                "required": [
+                  "assetCode"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "metricKey": {
+                "enum": [
+                  "x-balance-change-amount",
+                  "x-realized-pnl-amount",
+                  "x-unrealized-pnl-amount",
+                  "x-cash-movement-amount"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "direction"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "direction"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "metricKey": {
+                "enum": [
+                  "x-meal-logged",
+                  "x-trade-count",
+                  "x-reading-session"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "unit": {
+                "const": "count"
+              },
+              "value": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "metricKey": {
+                "const": "x-pages-read"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "unit": {
+                "const": "page"
+              },
+              "value": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "metricKey": {
+                "const": "x-reading-progress-percent"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "unit": {
+                "const": "percent"
+              },
+              "value": {
+                "maximum": 100,
+                "type": "number"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "FeelingData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "aspect",
+        "scale",
+        "value"
+      ],
+      "description": "来源 App 里用户自己填的原始主观感受（如食刻的身体状态 1–5）。它不是人生K线图的 Rating：不得写入六维评分、整体状态或高低点，只能作为参考信息展示。",
+      "properties": {
+        "aspect": {
+          "type": "string",
+          "enum": [
+            "bodyState",
+            "energy",
+            "fatigue",
+            "sleepQuality",
+            "other"
+          ]
+        },
+        "scale": {
+          "const": "1-5"
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "StoryData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "kind",
+        "startDate",
+        "userSelected"
+      ],
+      "description": "故事层记录，字段命名对齐 lifeos-export-v1 EventData（title、detail、kind、startDate、endDate）。只有用户在来源 App 主动勾选“发送到人生K线图”的内容才能导出。",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "milestone",
+            "job",
+            "relationship",
+            "family",
+            "move",
+            "health",
+            "trip",
+            "book",
+            "film",
+            "other"
+          ],
+          "description": "与 EventData.kind 相同"
+        },
+        "startDate": {
+          "$ref": "#/$defs/LocalDate"
+        },
+        "endDate": {
+          "$ref": "#/$defs/LocalDate"
+        },
+        "userSelected": {
+          "const": true,
+          "description": "必须为 true：用户在这一条（或它所属的那本书 / 那部电影）上主动勾选了“发送到人生K线图”。只打开全局授权范围不算（v0.1.2 明确）。"
+        },
+        "attributes": {
+          "$ref": "#/$defs/Attributes"
+        }
+      }
+    },
+    "FactRecord": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/RecordCommon"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "data"
+      ],
+      "properties": {
+        "op": {
+          "const": "write"
+        },
+        "layer": {
+          "const": "fact"
+        },
+        "data": {
+          "$ref": "#/$defs/FactData"
+        }
+      }
+    },
+    "FeelingRecord": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/RecordCommon"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "data"
+      ],
+      "properties": {
+        "op": {
+          "const": "write"
+        },
+        "layer": {
+          "const": "feeling"
+        },
+        "data": {
+          "$ref": "#/$defs/FeelingData"
+        }
+      }
+    },
+    "StoryRecord": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/RecordCommon"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "data"
+      ],
+      "properties": {
+        "op": {
+          "const": "write"
+        },
+        "layer": {
+          "const": "story"
+        },
+        "data": {
+          "$ref": "#/$defs/StoryData"
+        }
+      }
+    },
+    "VoidRecord": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/RecordCommon"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "description": "墓碑：来源 App 删除或用户撤回了这条记录。不带 data。人生K线图收到后追加一条 op=void 修订，历史内容保留。",
+      "properties": {
+        "op": {
+          "const": "void"
+        }
+      },
+      "not": {
+        "required": [
+          "data"
+        ]
+      }
+    },
+    "Record": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/FactRecord"
+        },
+        {
+          "$ref": "#/$defs/FeelingRecord"
+        },
+        {
+          "$ref": "#/$defs/StoryRecord"
+        },
+        {
+          "$ref": "#/$defs/VoidRecord"
+        }
+      ]
+    },
+    "ExchangePlain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "container",
+        "manifest",
+        "records"
+      ],
+      "properties": {
+        "container": {
+          "const": "plain"
+        },
+        "manifest": {
+          "$ref": "#/$defs/Manifest"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Record"
+          }
+        },
+        "ext": {
+          "$ref": "#/$defs/Ext"
+        }
+      }
+    },
+    "ExchangeEncrypted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "container",
+        "format",
+        "protocolVersion",
+        "sourceApp",
+        "exportedAt",
+        "encryption",
+        "ciphertext"
+      ],
+      "description": "加密容器，参数与 lifeos-export-v1 EncryptedBackup 完全相同（PBKDF2-SHA256 ≥600,000 次 + AES-GCM-256）。明文为一个完整的 ExchangePlain。",
+      "properties": {
+        "container": {
+          "const": "encrypted"
+        },
+        "format": {
+          "const": "lifeos-exchange"
+        },
+        "protocolVersion": {
+          "type": "string",
+          "enum": [
+            "0.1",
+            "0.1.1",
+            "0.1.2"
+          ]
+        },
+        "sourceApp": {
+          "$ref": "#/$defs/SourceAppId"
+        },
+        "exportedAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "encryption": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "alg",
+            "keyLength",
+            "tagLength",
+            "kdf",
+            "kdfHash",
+            "iterations",
+            "salt",
+            "iv"
+          ],
+          "properties": {
+            "alg": {
+              "const": "AES-GCM"
+            },
+            "keyLength": {
+              "const": 256
+            },
+            "tagLength": {
+              "const": 128
+            },
+            "kdf": {
+              "const": "PBKDF2"
+            },
+            "kdfHash": {
+              "const": "SHA-256"
+            },
+            "iterations": {
+              "type": "integer",
+              "minimum": 600000,
+              "maximum": 10000000
+            },
+            "salt": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/]{22}==$"
+            },
+            "iv": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/]{16}$"
+            }
+          }
+        },
+        "ciphertext": {
+          "type": "string",
+          "minLength": 24,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        }
+      }
+    }
+  }
+}
