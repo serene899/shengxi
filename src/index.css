@@ -16,14 +16,16 @@
   --glass-border: rgb(255 255 255 / 0.65);
   --glass-hi: rgb(255 255 255 / 0.85);
   --glass-shadow: 0 12px 32px rgb(28 28 30 / 0.1), 0 2px 8px rgb(28 28 30 / 0.05);
-  /* Liquid Glass 统一配方（v0.9.3 本轮规范 §2）：功能层玻璃一律收敛到这组令牌 */
-  --glass-fill: rgb(255 255 255 / 0.58);
-  --glass-fill-strong: rgb(255 255 255 / 0.78); /* 弹层用：规范基准 0.72，本 App 小字多取 0.78 保对比 ≥4.5:1 */
-  --glass-blur: blur(24px) saturate(1.6);
-  --glass-blur-strong: blur(32px) saturate(1.7);
-  --glass-rim: rgb(255 255 255 / 0.65);
-  --glass-spec: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -1px 0 rgb(255 255 255 / 0.16), 0 8px 32px rgb(0 0 0 / 0.14);
-  --glass-highlight-band: linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 55%);
+  /* Liquid Glass 加深轮（v0.9.4，仅显示层）：功能层玻璃收敛到这组令牌；内容卡保持实色。
+     iPhone Safari：填充略加深 + 双沿 rim + 合成层。图标 PNG 引用未动。 */
+  --glass-fill: rgb(255 255 255 / 0.66);
+  --glass-fill-strong: rgb(255 255 255 / 0.84); /* 弹层用，保对比 ≥4.5:1 */
+  --glass-blur: blur(28px) saturate(1.7);
+  --glass-blur-strong: blur(40px) saturate(1.85);
+  --glass-rim: rgb(255 255 255 / 0.72);
+  --glass-rim-outer: rgb(28 28 30 / 0.06);
+  --glass-spec: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.18), 0 0 0 0.5px var(--glass-rim-outer), 0 10px 36px rgb(0 0 0 / 0.16);
+  --glass-highlight-band: linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 55%);
   --ease-spring: cubic-bezier(0.32, 0.72, 0.24, 1);
   --ease-spring-soft: cubic-bezier(0.34, 1.25, 0.4, 1);
   /* 底栏 3D 液态玻璃指示块（v0.4.4）：多层渐变造体积——上亮下沉、底部带一层系统蓝折射染色；
@@ -51,11 +53,12 @@
     --glass-border: rgb(255 255 255 / 0.16);
     --glass-hi: rgb(255 255 255 / 0.14);
     --glass-shadow: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.4);
-    --glass-fill: rgb(28 28 32 / 0.58);
-    --glass-fill-strong: rgb(34 34 38 / 0.8); /* 深色同理取 0.8 保小字对比 */
-    --glass-rim: rgb(255 255 255 / 0.28);
-    --glass-spec: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(255 255 255 / 0.08), 0 8px 32px rgb(0 0 0 / 0.45);
-    --glass-highlight-band: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 55%);
+    --glass-fill: rgb(28 28 32 / 0.7);
+    --glass-fill-strong: rgb(34 34 38 / 0.88); /* 深色保小字对比 */
+    --glass-rim: rgb(255 255 255 / 0.34);
+    --glass-rim-outer: rgb(0 0 0 / 0.45);
+    --glass-spec: inset 0 1px 0 rgb(255 255 255 / 0.32), inset 0 -1px 0 rgb(255 255 255 / 0.1), 0 0 0 0.5px var(--glass-rim-outer), 0 10px 36px rgb(0 0 0 / 0.45);
+    --glass-highlight-band: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 55%);
     --nav-pill-bg: linear-gradient(180deg, rgb(152 152 157 / 0.52) 0%, rgb(99 99 102 / 0.34) 38%, rgb(58 58 60 / 0.3) 58%, rgb(10 132 255 / 0.27) 100%);
     --nav-pill-shadow:
       inset 0 1px 1px rgb(255 255 255 / 0.45),
@@ -123,6 +126,9 @@ input[type='date'], input[type='time'] { -webkit-appearance: none; appearance: n
     -webkit-backdrop-filter: var(--glass-blur);
     border: 1px solid var(--glass-rim);
     box-shadow: var(--glass-spec), var(--glass-shadow);
+    isolation: isolate;
+    -webkit-transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
   }
   .glass-pill::before {
     content: '';
@@ -140,6 +146,8 @@ input[type='date'], input[type='time'] { -webkit-appearance: none; appearance: n
     border: 1px solid var(--glass-rim);
     border-bottom: none;
     box-shadow: var(--glass-spec), 0 -12px 40px rgb(0 0 0 / 0.18);
+    isolation: isolate;
+    /* sheet 进出场用 transform，不加 translate3d */
   }
   .glass-sheet::before {
     content: '';

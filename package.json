@@ -1,7 +1,7 @@
 {
   "name": "shengxi",
   "private": true,
-  "version": "0.9.3",
+  "version": "0.9.4",
   "type": "module",
   "description": "LIFEOS 项目04：生息（原食刻）—— 个人健康与生活状态记录",
   "scripts": {
