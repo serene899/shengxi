@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from 'react';
 import { db } from '../lib/db';
 import type { Level } from '../lib/types';
 
@@ -6,6 +6,12 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   // iPhone Safari 弹出键盘时，fixed 层仍按布局视口计算，保存按钮会被挡住。
   // 只在 visualViewport 明显缩小（键盘弹出）时改用可视区域高度，避免测试/桌面把高度写成 0。
   const [inset, setInset] = useState<{ top: number; height: number } | null>(null);
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const dragYRef = useRef(0);
+  const dragRef = useRef<{ startY: number; lastY: number; lastT: number; active: boolean; vel: number } | null>(null);
+
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -27,6 +33,47 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       viewport?.removeEventListener('scroll', update);
     };
   }, [onClose]);
+
+  const onHandlePointerDown = (e: PE) => {
+    if (e.button > 0) return;
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    dragRef.current = { startY: e.clientY, lastY: e.clientY, lastT: performance.now(), active: true, vel: 0 };
+    setDragging(true);
+  };
+  const onHandlePointerMove = (e: PE) => {
+    const d = dragRef.current;
+    if (!d?.active) return;
+    const now = performance.now();
+    const dy = Math.max(0, e.clientY - d.startY);
+    const dt = Math.max(1, now - d.lastT);
+    d.vel = (e.clientY - d.lastY) / dt;
+    d.lastY = e.clientY;
+    d.lastT = now;
+    dragYRef.current = dy;
+    setDragY(dy);
+  };
+  const endDrag = () => {
+    const d = dragRef.current;
+    if (!d?.active) return;
+    d.active = false;
+    setDragging(false);
+    const dy = dragYRef.current;
+    const shouldClose = dy > 120 || d.vel > 0.65;
+    if (shouldClose) {
+      dragYRef.current = Math.max(dy, 280);
+      setDragY(Math.max(dy, 280));
+      window.setTimeout(() => onClose(), 180);
+    } else {
+      dragYRef.current = 0;
+      setDragY(0);
+    }
+  };
+
+  const panelStyle: { transform?: string; transition?: string } = {
+    transform: dragY ? `translateY(${dragY}px)` : undefined,
+    transition: dragging ? 'none' : 'transform 0.38s cubic-bezier(0.32, 0.72, 0.24, 1)',
+  };
+
   return (
     <div
       className={inset ? 'fixed z-40 flex items-end justify-center' : 'fixed inset-0 z-40 flex items-end justify-center'}
@@ -35,13 +82,28 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       aria-modal="true"
       aria-label={title}
     >
-      <div className="sheet-backdrop absolute inset-0 bg-black/35" onClick={onClose} />
-      <div className="sheet-panel glass-sheet relative w-full max-w-lg max-h-[92%] overflow-y-auto overscroll-contain rounded-t-[24px] rounded-b-none pb-safe">
-        <div className="sticky top-0 z-10 px-5 pb-3 pt-2.5" style={{ background: 'var(--glass-fill-strong)', backdropFilter: 'blur(32px) saturate(1.7)', WebkitBackdropFilter: 'blur(32px) saturate(1.7)' }}>
-          <div className="mx-auto mb-2 h-[5px] w-9 rounded-full bg-ink/20" aria-hidden />
+      <div
+        className="sheet-backdrop absolute inset-0 bg-black/35"
+        style={{ opacity: Math.max(0.15, 1 - dragY / 420) }}
+        onClick={onClose}
+      />
+      <div
+        ref={panelRef}
+        className="sheet-panel glass-sheet relative w-full max-w-lg max-h-[92%] overflow-y-auto overscroll-contain rounded-t-[28px] rounded-b-none pb-safe"
+        style={panelStyle}
+      >
+        <div
+          className="sticky top-0 z-10 px-5 pb-3 pt-1.5"
+          style={{ background: 'var(--glass-fill-strong)', backdropFilter: 'blur(32px) saturate(1.7)', WebkitBackdropFilter: 'blur(32px) saturate(1.7)', touchAction: 'none' }}
+          onPointerDown={onHandlePointerDown}
+          onPointerMove={onHandlePointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+        >
+          <div className="mx-auto mb-2.5 h-[5px] w-9 rounded-full bg-ink/20" aria-hidden />
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            <button type="button" className="btn-ghost px-3 text-sm" onClick={onClose} aria-label="关闭">关闭</button>
+            <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>
+            <button type="button" className="btn-ghost min-h-[44px] px-3 text-[15px] text-sage-700" onClick={onClose} aria-label="关闭">完成</button>
           </div>
         </div>
         <div className="px-5 pb-6">{children}</div>
@@ -96,7 +158,7 @@ export function LevelPicker({ label, value, onChange, low, high }: {
             role="radio"
             aria-checked={value === n}
             aria-label={`${label} ${n}`}
-            className={`flex-1 min-h-[44px] rounded-xl border text-base ${value === n ? 'bg-body text-white border-body' : 'border-ink/10 bg-[rgb(var(--c-card))] dark:border-white/15'}`}
+            className={`flex-1 min-h-[44px] rounded-xl border text-base transition-transform duration-150 [transition-timing-function:var(--ease-spring-soft)] active:scale-[0.96] ${value === n ? 'bg-body text-white border-body' : 'border-ink/10 bg-[rgb(var(--c-card))] dark:border-white/15'}`}
             onClick={() => onChange(value === n ? undefined : n)}
           >
             {n}

@@ -269,3 +269,24 @@ input[type='date'], input[type='time'] { -webkit-appearance: none; appearance: n
 
 /* v0.9.5：glass-nav 别名，结构对齐阅迹（渲染仍走 .glass-pill） */
 .glass-nav { /* structural alias */ }
+
+/* ========== v0.9.7 Deep Apple pass ========== */
+.large-title {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.37px;
+  line-height: 1.12;
+}
+.list-row {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 16px;
+  transition: background 0.15s ease, transform 0.18s var(--ease-spring-soft);
+}
+.list-row:active { background: rgb(var(--c-ink) / 0.06); transform: scale(0.995); }
+.sheet-panel { border-radius: 28px 28px 0 0; }
+@media (prefers-reduced-motion: reduce) {
+  .list-row:active { transform: none; }
+}
+
