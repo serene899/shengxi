@@ -9,6 +9,9 @@
   --c-paper: 242 242 247; /* iOS 分组背景灰 */
   --c-ink: 28 28 30;
   --c-card: 255 255 255;
+  /* v0.9.6 主题绿（顺确认） */
+  --accent: #248a3d;
+  --accent-soft: rgb(36 138 61 / 0.12);
   /* 液态玻璃令牌（与钱在哪同手法：渐变玻璃面 + 内描边 + 顶部高光 + 柔和投影） */
   --glass-bar-bg: rgb(var(--c-paper)); /* 顶栏：实色不透明且与页面背景严格同色（v0.4.1：所有者要求顶部无缝一体；钱在哪 v0.9.3 教训：半透明+模糊压不住滚动文字，折叠态会透出） */
   --glass-pill-bg: linear-gradient(180deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.64));
@@ -28,26 +31,28 @@
   --glass-highlight-band: linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 55%);
   --ease-spring: cubic-bezier(0.32, 0.72, 0.24, 1);
   --ease-spring-soft: cubic-bezier(0.34, 1.25, 0.4, 1);
-  /* 底栏 3D 液态玻璃指示块（v0.4.4）：多层渐变造体积——上亮下沉、底部带一层系统蓝折射染色；
+  /* 底栏 3D 液态玻璃指示块（v0.4.4）：多层渐变造体积——上亮下沉、底部带一层主题绿折射染色；
      阴影叠inset 顶部/侧面 specular 高光、底部折射内辉与暗边、再加两层外投影撑起纵深 */
-  --nav-pill-bg: linear-gradient(180deg, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0.58) 38%, rgb(255 255 255 / 0.4) 58%, rgb(0 122 255 / 0.17) 100%);
+  --nav-pill-bg: linear-gradient(180deg, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0.58) 38%, rgb(255 255 255 / 0.4) 58%, rgb(36 138 61 / 0.18) 100%);
   --nav-pill-shadow:
     inset 0 1px 1px rgb(255 255 255 / 0.95),
     inset 0 0 0 1px rgb(255 255 255 / 0.55),
     inset 1px 0 1px rgb(255 255 255 / 0.5),
     inset -1px 0 1px rgb(255 255 255 / 0.35),
-    inset 0 -7px 13px rgb(0 122 255 / 0.1),
+    inset 0 -7px 13px rgb(36 138 61 / 0.1),
     inset 0 -1px 0 rgb(28 28 30 / 0.07),
     0 10px 24px rgb(28 28 30 / 0.16),
     0 2px 6px rgb(28 28 30 / 0.1);
   --nav-pill-gloss: linear-gradient(180deg, rgb(255 255 255 / 0.8), rgb(255 255 255 / 0) 92%);
-  --nav-pill-caustic: radial-gradient(62% 95% at 50% 100%, rgb(0 122 255 / 0.22), rgb(0 122 255 / 0) 70%);
+  --nav-pill-caustic: radial-gradient(62% 95% at 50% 100%, rgb(36 138 61 / 0.22), rgb(36 138 61 / 0) 70%);
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --c-paper: 0 0 0; /* iOS 深色分组背景为纯黑 */
     --c-ink: 242 242 247;
     --c-card: 28 28 30;
+    --accent: #30d158;
+    --accent-soft: rgb(48 209 88 / 0.16);
     --glass-pill-bg: linear-gradient(180deg, rgb(58 58 60 / 0.78), rgb(34 34 36 / 0.66));
     --glass-card-bg: linear-gradient(180deg, rgb(44 44 46 / 0.78), rgb(28 28 30 / 0.64));
     --glass-border: rgb(255 255 255 / 0.16);
@@ -59,18 +64,18 @@
     --glass-rim-outer: rgb(0 0 0 / 0.45);
     --glass-spec: inset 0 1px 0 rgb(255 255 255 / 0.32), inset 0 -1px 0 rgb(255 255 255 / 0.1), 0 0 0 0.5px var(--glass-rim-outer), 0 10px 36px rgb(0 0 0 / 0.45);
     --glass-highlight-band: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 55%);
-    --nav-pill-bg: linear-gradient(180deg, rgb(152 152 157 / 0.52) 0%, rgb(99 99 102 / 0.34) 38%, rgb(58 58 60 / 0.3) 58%, rgb(10 132 255 / 0.27) 100%);
+    --nav-pill-bg: linear-gradient(180deg, rgb(152 152 157 / 0.52) 0%, rgb(99 99 102 / 0.34) 38%, rgb(58 58 60 / 0.3) 58%, rgb(48 209 88 / 0.28) 100%);
     --nav-pill-shadow:
       inset 0 1px 1px rgb(255 255 255 / 0.45),
       inset 0 0 0 1px rgb(255 255 255 / 0.22),
       inset 1px 0 1px rgb(255 255 255 / 0.18),
       inset -1px 0 1px rgb(255 255 255 / 0.12),
-      inset 0 -7px 13px rgb(10 132 255 / 0.16),
+      inset 0 -7px 13px rgb(48 209 88 / 0.16),
       inset 0 -1px 0 rgb(0 0 0 / 0.35),
       0 10px 24px rgb(0 0 0 / 0.55),
       0 2px 6px rgb(0 0 0 / 0.45);
     --nav-pill-gloss: linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 92%);
-    --nav-pill-caustic: radial-gradient(62% 95% at 50% 100%, rgb(10 132 255 / 0.3), rgb(10 132 255 / 0) 70%);
+    --nav-pill-caustic: radial-gradient(62% 95% at 50% 100%, rgb(48 209 88 / 0.3), rgb(48 209 88 / 0) 70%);
   }
 }
 html, body, #root { height: 100%; }

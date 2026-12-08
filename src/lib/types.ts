@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.9.5';
+export const APP_VERSION = '0.9.6';
 
 export type RecordKind = 'meal' | 'sleep' | 'exercise' | 'body';
 export const RECORD_KINDS: RecordKind[] = ['meal', 'sleep', 'exercise', 'body'];

@@ -151,7 +151,7 @@ function WeightChart({ points, label }: { points: TrendPoint[]; label: string })
       <line x1={0} y1={H} x2={W} y2={H} stroke="currentColor" strokeOpacity={0.14} />
       {points.map((p, i) => p.value !== null && (
         <g key={p.date}>
-          <circle cx={i * bw + bw / 2} cy={y(p.value)} r={Math.min(5, bw * 0.35)} fill="#0a84ff">
+          <circle cx={i * bw + bw / 2} cy={y(p.value)} r={Math.min(5, bw * 0.35)} fill="#248a3d">
             <title>{`${p.date}：${p.value} 公斤`}</title>
           </circle>
           {points.length <= 7 && <text x={i * bw + bw / 2} y={y(p.value) - 8} textAnchor="middle" fontSize="10" fill="currentColor" fillOpacity={0.55}>{p.value}</text>}

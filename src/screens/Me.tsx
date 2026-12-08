@@ -175,7 +175,7 @@ export function MeScreen({ toast, openSync }: { toast: (m: string) => void; open
       <input ref={healthFileRef} type="file" accept=".json,.txt,application/json,text/plain" className="hidden" aria-label="选择健康数据文件" onChange={(e) => doHealthPick(e.target.files?.[0])} />
 
       <Group title="备份与恢复">
-        <SettingRow icon="⬆" color="#007aff" label="导出完整备份（含照片）" onClick={doExport} disabled={busy} />
+        <SettingRow icon="⬆" color="#248a3d" label="导出完整备份（含照片）" onClick={doExport} disabled={busy} />
         <div className="px-3.5 py-3">
           <span className="label">恢复方式</span>
           <div className="flex gap-2">
