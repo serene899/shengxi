@@ -16,7 +16,7 @@ export function DateNav({ date, setDate }: { date: string; setDate: (d: string) 
   return (
     <div className="flex items-center justify-between gap-1">
       <button type="button" className="btn-ghost shrink-0 px-3" onClick={() => setDate(addDays(date, -1))} aria-label="前一天">‹</button>
-      <div className="relative min-w-0 flex-1 text-center">
+      <div className="relative flex min-w-0 min-h-11 flex-1 items-center justify-center text-center">
         <span className="text-base font-semibold">{formatDateCn(date)}</span>
         {isToday && <span className="ml-1 text-sm font-normal text-sage-600">今天</span>}
         <input type="date" aria-label="选择日期" className="absolute inset-0 cursor-pointer opacity-0" value={date} onChange={(e) => isDate(e.target.value) && setDate(e.target.value)} />
@@ -237,7 +237,7 @@ function MiniDots({ values, color }: { values: (number | null)[]; color: string 
   );
 }
 
-/** 类别色：color 用于图标 / 图表，text 用于类别名文字（体重蓝过浅，文字用加深一档） */
+/** 图表用色，类别名由系统外观单独配色 */
 const CARD_COLOR: Record<string, { color: string; text: string }> = {
   sleep: { color: '#5856d6', text: '#5856d6' },
   exercise: { color: '#34c759', text: '#34c759' },
@@ -254,7 +254,7 @@ function MetricCard({ t, values, onTap }: { t: MetricTileData; values: (number |
     <>
       <div className="flex items-center gap-2">
         <TileVisual t={t} />
-        <span className="text-[15px] font-semibold" style={{ color: c.text }}>{t.label}</span>
+        <span className="text-[15px] font-semibold" data-metric={t.key}>{t.label}</span>
         {onTap && (
           <span aria-hidden className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink/5 text-[15px] font-medium leading-none text-ink/40">+</span>
         )}
@@ -439,7 +439,7 @@ export function BodyCheckin({ date, onOpenForm }: { date: string; onOpenForm: ()
       <p className="mt-1 text-xs text-ink/50">主观自评 1~5 分，点按即保存 · 不是医学指标</p>
       <div className="mt-2 space-y-1">
         {CHECKIN_DIMS.map((dim) => (
-          <div key={dim.key} className="flex items-center gap-2">
+          <div key={dim.key} className="check-row flex items-center gap-2">
             <span className="w-10 shrink-0 text-sm text-ink/70">{dim.label}</span>
             <div className="flex flex-1 gap-1.5" role="group" aria-label={`${dim.label}打卡`}>
               {([1, 2, 3, 4, 5] as Level[]).map((n) => {

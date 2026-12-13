@@ -282,7 +282,7 @@ test('健康数据导入（文本行格式 .txt）：预览标注文本格式 �
   await expect(page.getByTestId('metric-steps')).toContainText('7,654');
 });
 
-test('底栏滑动选择：在底栏上横向拖动 → 指示块跟随 → 松手吸附切换标签（v0.4.4）', async ({ page }) => {
+test('底栏占位，横拖不选页，点按切页', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: '生息' })).toBeVisible();
   const nav = page.getByRole('navigation', { name: '主导航' });
@@ -294,22 +294,13 @@ test('底栏滑动选择：在底栏上横向拖动 → 指示块跟随 → 松�
   await page.mouse.move(xOf(0), y);
   await page.mouse.down();
   await page.mouse.move(xOf(2), y, { steps: 12 });
-  // 拖动中指示块应已跟随到第 3 段附近（transform 的 translateX > 一段宽）
-  const midTransform = await page.getByTestId('nav-pill').evaluate((el) => (el as HTMLElement).style.transform);
-  const midX = Number(/translateX\((-?[\d.]+)px\)/.exec(midTransform)?.[1] ?? 0);
-  expect(midX).toBeGreaterThan(box!.width / 4);
   await page.mouse.up();
-  await expect(page.getByRole('button', { name: '趋势' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('nav-pill')).toHaveCount(0);
+  await expect(nav.getByRole('button', { name: '今日' })).toHaveAttribute('aria-current', 'page');
+  const main = await page.getByRole('main').boundingBox();
+  expect(main!.y + main!.height).toBeLessThanOrEqual(box!.y + 1);
+  await nav.getByRole('button', { name: '趋势' }).tap();
   await expect(page.getByText('睡眠时长', { exact: true })).toBeVisible();
-  // 反向拖回「今日」(0)：拖动不误伤点按逻辑，松手后吸附回第一格
-  await page.mouse.move(xOf(2), y);
-  await page.mouse.down();
-  await page.mouse.move(xOf(0), y, { steps: 12 });
-  await page.mouse.up();
-  await expect(page.getByRole('button', { name: '今日', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('heading', { name: '生息' })).toBeVisible();
-  // 点按切换仍然可用（等过拖动后的 350ms 防误触窗口，模拟真人操作间隔）
-  await page.waitForTimeout(400);
   await page.getByRole('button', { name: '我的' }).tap();
   await expect(page.getByRole('button', { name: '我的' })).toHaveAttribute('aria-current', 'page');
 });

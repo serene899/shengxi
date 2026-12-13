@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { db } from '../lib/db';
 import type { Level } from '../lib/types';
 
@@ -6,12 +6,6 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   // iPhone Safari 弹出键盘时，fixed 层仍按布局视口计算，保存按钮会被挡住。
   // 只在 visualViewport 明显缩小（键盘弹出）时改用可视区域高度，避免测试/桌面把高度写成 0。
   const [inset, setInset] = useState<{ top: number; height: number } | null>(null);
-  const [dragY, setDragY] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const dragYRef = useRef(0);
-  const dragRef = useRef<{ startY: number; lastY: number; lastT: number; active: boolean; vel: number } | null>(null);
-
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -34,46 +28,6 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     };
   }, [onClose]);
 
-  const onHandlePointerDown = (e: PE) => {
-    if (e.button > 0) return;
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    dragRef.current = { startY: e.clientY, lastY: e.clientY, lastT: performance.now(), active: true, vel: 0 };
-    setDragging(true);
-  };
-  const onHandlePointerMove = (e: PE) => {
-    const d = dragRef.current;
-    if (!d?.active) return;
-    const now = performance.now();
-    const dy = Math.max(0, e.clientY - d.startY);
-    const dt = Math.max(1, now - d.lastT);
-    d.vel = (e.clientY - d.lastY) / dt;
-    d.lastY = e.clientY;
-    d.lastT = now;
-    dragYRef.current = dy;
-    setDragY(dy);
-  };
-  const endDrag = () => {
-    const d = dragRef.current;
-    if (!d?.active) return;
-    d.active = false;
-    setDragging(false);
-    const dy = dragYRef.current;
-    const shouldClose = dy > 120 || d.vel > 0.65;
-    if (shouldClose) {
-      dragYRef.current = Math.max(dy, 280);
-      setDragY(Math.max(dy, 280));
-      window.setTimeout(() => onClose(), 180);
-    } else {
-      dragYRef.current = 0;
-      setDragY(0);
-    }
-  };
-
-  const panelStyle: { transform?: string; transition?: string } = {
-    transform: dragY ? `translateY(${dragY}px)` : undefined,
-    transition: dragging ? 'none' : 'transform 0.38s cubic-bezier(0.32, 0.72, 0.24, 1)',
-  };
-
   return (
     <div
       className={inset ? 'fixed z-40 flex items-end justify-center' : 'fixed inset-0 z-40 flex items-end justify-center'}
@@ -84,23 +38,12 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     >
       <div
         className="sheet-backdrop absolute inset-0 bg-black/35"
-        style={{ opacity: Math.max(0.15, 1 - dragY / 420) }}
         onClick={onClose}
       />
       <div
-        ref={panelRef}
         className="sheet-panel glass-sheet relative w-full max-w-lg max-h-[92%] overflow-y-auto overscroll-contain rounded-t-[28px] rounded-b-none pb-safe"
-        style={panelStyle}
       >
-        <div
-          className="sticky top-0 z-10 px-5 pb-3 pt-1.5"
-          style={{ background: 'var(--glass-fill-strong)', backdropFilter: 'blur(32px) saturate(1.7)', WebkitBackdropFilter: 'blur(32px) saturate(1.7)', touchAction: 'none' }}
-          onPointerDown={onHandlePointerDown}
-          onPointerMove={onHandlePointerMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-        >
-          <div className="mx-auto mb-2.5 h-[5px] w-9 rounded-full bg-ink/20" aria-hidden />
+        <div className="sheet-head sticky top-0 z-10">
           <div className="flex items-center justify-between">
             <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>
             <button type="button" className="btn-ghost min-h-[44px] px-3 text-[15px] text-sage-700" onClick={onClose} aria-label="关闭">完成</button>
